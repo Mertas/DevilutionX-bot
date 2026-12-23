@@ -454,7 +454,7 @@ void DrawDeadPlayer(const Surface &out, Point tilePosition, Point targetBufferPo
  */
 void DrawObject(const Surface &out, const Object &objectToDraw, Point tilePosition, Point targetBufferPosition, int lightTableIndex)
 {
-	if (!objectToDraw._oAnimData)
+	if (!objectToDraw.hasValidSprite())
 		return;
 
 	const ClxSprite sprite = objectToDraw.currentSprite();

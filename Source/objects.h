@@ -265,6 +265,11 @@ struct Object {
 	 */
 	[[nodiscard]] StringOrView name() const;
 
+	/** @brief True when the animation frame actually points at a loaded sprite. */
+	[[nodiscard]] bool hasValidSprite() const
+	{
+		return _oAnimData && _oAnimFrame >= 1 && _oAnimFrame <= _oAnimData->numSprites();
+	}
 	[[nodiscard]] ClxSprite currentSprite() const
 	{
 		return (*_oAnimData)[_oAnimFrame - 1];

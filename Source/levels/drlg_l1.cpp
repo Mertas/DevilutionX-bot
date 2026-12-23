@@ -1232,7 +1232,7 @@ void PlaceArenaDecorImpl()
 		AddObject(type, pos);
 	};
 	for (const Point cand : { Point { -5, 0 }, Point { 5, 0 }, Point { 0, -5 }, Point { 0, 5 }, Point { -4, -4 }, Point { 4, -4 }, Point { -4, 4 }, Point { 4, 4 } })
-		placeDecor(OBJ_CANDLE1, ViewPosition + Displacement { cand.x, cand.y });
+		placeDecor(OBJ_CANDLE2, ViewPosition + Displacement { cand.x, cand.y });
 	for (int gy = 10; gy <= 70; gy += 15) {
 		for (int gx = 10; gx <= 70; gx += 15) {
 			const Point at { gx + GenerateRnd(7) - 3, gy + GenerateRnd(7) - 3 };

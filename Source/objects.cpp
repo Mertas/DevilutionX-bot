@@ -3722,7 +3722,7 @@ tl::expected<void, std::string> InitObjectGFX()
 		// Arena halls are always currlevel 1, while their scenery has minlvl up to 15
 		// or needs a theme the hall never gets. PlaceArenaDecor() places exactly these
 		// objects, so load their graphics regardless of level filters.
-		for (const auto id : { OBJ_CANDLE1, OBJ_TORCHL, OBJ_TORCHR, OBJ_ANGEL, OBJ_DECAP, OBJ_SKPILE, OBJ_CRUX1 }) {
+		for (const auto id : { OBJ_CANDLE2, OBJ_TORCHL, OBJ_TORCHR, OBJ_ANGEL, OBJ_DECAP, OBJ_SKPILE, OBJ_CRUX1 }) {
 			const ObjectData &obj = AllObjects[id];
 			filesWidths[obj.ofindex] = obj.animWidth;
 		}

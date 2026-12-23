@@ -344,7 +344,7 @@ bool TrySelectPixelBased(Point tile)
 		}
 
 		Object *object = FindObjectAtPosition(adjacentTile);
-		if (object != nullptr && object->canInteractWith() && object->_oAnimData) {
+		if (object != nullptr && object->canInteractWith() && object->hasValidSprite()) {
 			const ClxSprite sprite = object->currentSprite();
 			Displacement renderingOffset = object->getRenderingOffset(sprite, adjacentTile);
 			if (checkSprite(adjacentTile, sprite, renderingOffset)) {
