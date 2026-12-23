@@ -37,6 +37,7 @@
 #include "minitext.h"
 #include "missiles.h"
 #include "monster.h"
+#include "multi.h"
 #include "objdat.h"
 #include "options.h"
 #include "qol/stash.h"
@@ -3614,6 +3615,12 @@ void UpdateState(Object &object, int frame)
 
 } // namespace
 
+/** Remove every active object (used when a level is built without InitObjects()). */
+void ClearObjects()
+{
+	ClrAllObjects();
+}
+
 unsigned int Object::GetId() const
 {
 	return std::abs(dObject[position.x][position.y]) - 1;
@@ -3706,6 +3713,16 @@ tl::expected<void, std::string> InitObjectGFX()
 
 	if (IsAnyOf(currlevel, 4, 8, 12)) {
 		for (const auto id : { OBJ_STORYBOOK, OBJ_STORYCANDLE }) {
+			const ObjectData &obj = AllObjects[id];
+			filesWidths[obj.ofindex] = obj.animWidth;
+		}
+	}
+
+	if (gbArenaMode) {
+		// Arena halls are always currlevel 1, while their scenery has minlvl up to 15
+		// or needs a theme the hall never gets. PlaceArenaDecor() places exactly these
+		// objects, so load their graphics regardless of level filters.
+		for (const auto id : { OBJ_CANDLE1, OBJ_TORCHL, OBJ_TORCHR, OBJ_ANGEL, OBJ_DECAP, OBJ_SKPILE, OBJ_CRUX1 }) {
 			const ObjectData &obj = AllObjects[id];
 			filesWidths[obj.ofindex] = obj.animWidth;
 		}
@@ -4000,11 +4017,15 @@ Object *AddObject(_object_id objType, Point objPos)
 		return nullptr;
 
 	int oi = AvailableObjects[0];
+	Object &object = Objects[oi];
+	SetupObject(object, objPos, objType);
+	if (!HeadlessMode && !object._oAnimData) {
+		LogCritical("Skipping object {} at ({},{}) with no graphics loaded", static_cast<int>(objType), objPos.x, objPos.y);
+		return nullptr;
+	}
 	AvailableObjects[0] = AvailableObjects[MAXOBJECTS - 1 - ActiveObjectCount];
 	ActiveObjects[ActiveObjectCount] = oi;
 	dObject[objPos.x][objPos.y] = oi + 1;
-	Object &object = Objects[oi];
-	SetupObject(object, objPos, objType);
 	switch (object._otype) {
 	case OBJ_L1LDOOR:
 	case OBJ_L1RDOOR:

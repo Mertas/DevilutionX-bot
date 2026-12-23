@@ -16,6 +16,8 @@ void PlaceMiniSetRandom(const Miniset &miniset, int rndper);
 /** Arena: stamp a stairs-down miniset into the bare hall; returns false if no room. */
 bool PlaceArenaStairsDown(WorldTilePosition nearGrid, WorldTilePosition &placed);
 WorldTilePosition SelectChamber();
+/** Arena: dress the empty hall with scenery; must run once object graphics are loaded. */
+void PlaceArenaDecor();
 void CreateL5Dungeon(uint32_t rseed, lvl_entry entry);
 void LoadPreL1Dungeon(const char *path);
 void LoadL1Dungeon(const char *path, Point spawn);

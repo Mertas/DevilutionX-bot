@@ -1206,7 +1206,20 @@ void GenerateArena()
 
 	// Field centre: the floor spans megatiles 1..38, i.e. world tiles 2..77.
 	ViewPosition = { 40, 40 };
+}
 
+/**
+ * @brief Dress the Arena field with scenery.
+ *
+ * This is deliberately separate from GenerateArena(): GenerateArena() runs while
+ * the level is being built (before LoadAllGFX()/InitObjectGFX()), and SetupObject()
+ * cannot link an object to its sprite before the object graphics are loaded. Doing
+ * it in two steps keeps objects without graphics out of the world (they crashed
+ * the renderer in DrawObject()). Called by LoadGameLevelDungeon() right before
+ * InitMonsters(), so the monster scatter flood-fills around the solid pieces.
+ */
+void PlaceArenaDecorImpl()
+{
 	// Arena dressing: a candle ring at the centre, torches on a jittered grid, and
 	// statues, skull piles and crosses scattered over the field. Scenery only -
 	// nothing interactive, so no loot leaks outside the boss wave; the solid pieces
@@ -1360,6 +1373,11 @@ void Pass3()
 }
 
 } // namespace
+
+void PlaceArenaDecor()
+{
+	PlaceArenaDecorImpl();
+}
 
 // Arena: public wrapper so diablo.cpp can stamp the staircase (the miniset table
 // itself is internal to this translation unit).

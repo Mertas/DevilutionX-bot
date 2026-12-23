@@ -5041,6 +5041,12 @@ tl::expected<void, std::string> LoadGameLevelDungeon(bool firstflag, lvl_entry l
 		HoldThemeRooms();
 		InitGolems();
 		InitMissiles();
+		// The level mesh was built before the object graphics were loaded (see
+		// PlaceArenaDecor() in drlg_l1.cpp): clear leftovers from the previous level
+		// and place the scenery now, before monsters pick free tiles around it.
+		ClearObjects();
+		PlaceArenaDecor();
+		bot::TraceFmt("arena: decor placed after gfx load, objects=%d", ActiveObjectCount);
 		RETURN_IF_ERROR(InitMonsters());
 		// InitCorpses reads the death animations that InitMonsters loads, so it must run after it
 		// (the standard path has the same order); otherwise every corpse is stored without sprites.
