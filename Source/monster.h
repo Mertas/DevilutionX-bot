@@ -500,6 +500,13 @@ tl::expected<void, std::string> PrepareUniqueMonst(Monster &monster, UniqueMonst
 // (a unique index when a named boss rose, -1 for a generic pack leader, -2 on failure).
 int ArenaSummonBoss();
 
+// Arena: make sure `type` is registered in LevelMonsterTypes and has its graphics loaded.
+// Boss waves and the keeper are summoned after InitAllMonsterGFX(), so a type that is not
+// part of the hall has to be loaded on demand: a monster of an unregistered type has no
+// sprites and crashes the game the moment it is drawn. Returns the type index, or nullopt
+// when there is no free slot or loading fails (the caller must not spawn then).
+std::optional<size_t> ArenaEnsureMonsterType(_monster_id type);
+
 // Arena: true for a monster of the summoned boss wave (boss or its minions).
 bool MonsterIsArenaBossWave(const Monster &monster);
 void InitLevelMonsters();

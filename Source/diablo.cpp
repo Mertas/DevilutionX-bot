@@ -779,8 +779,8 @@ void ArenaSpawnKeeper()
 	if (gArenaNpcIndex >= 0)
 		return;
 	const auto &uniqueData = UniqueMonstersData[static_cast<size_t>(UniqueMonsterType::Garbud)];
-	const auto typeIndex = AddMonsterType(uniqueData.mtype, PLACE_SPECIAL);
-	if (!typeIndex.has_value())
+	const std::optional<size_t> typeIndex = ArenaEnsureMonsterType(uniqueData.mtype);
+	if (!typeIndex)
 		return;
 	Point spot = gArenaPortalPos + Displacement { 2, 0 };
 	for (int radius = 1; radius <= 3 && spot == gArenaPortalPos + Displacement { 2, 0 }; radius++) {

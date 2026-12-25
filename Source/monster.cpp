@@ -593,13 +593,43 @@ Monster *ArenaSpawnWaveMonster(_monster_id type)
 {
 	if (ActiveMonsterCount >= MaxMonsters)
 		return nullptr;
-	Monster *monster = AddMonster(ArenaSpawnSpot(ViewPosition), Direction::SouthEast, GetMonsterTypeIndex(type), true);
+	const std::optional<size_t> typeIndex = ArenaEnsureMonsterType(type);
+	if (!typeIndex)
+		return nullptr;
+	Monster *monster = AddMonster(ArenaSpawnSpot(ViewPosition), Direction::SouthEast, *typeIndex, true);
 	if (monster != nullptr)
 		monster->flags |= MFLAG_ARENA_WAVE;
 	return monster;
 }
 
 } // namespace
+
+std::optional<size_t> ArenaEnsureMonsterType(_monster_id type)
+{
+	size_t typeIndex = GetMonsterTypeIndex(type);
+	if (typeIndex >= LevelMonsterTypeCount) {
+		if (LevelMonsterTypeCount >= MaxLvlMTypes) {
+			bot::TraceFmt("arena: no monster type slot left for type %d (all %d used)", static_cast<int>(type), static_cast<int>(MaxLvlMTypes));
+			return std::nullopt;
+		}
+		const auto added = AddMonsterType(type, PLACE_SPECIAL);
+		if (!added) {
+			bot::TraceFmt("arena: monster type %d registration failed: %s", static_cast<int>(type), added.error().c_str());
+			return std::nullopt;
+		}
+		typeIndex = *added;
+	}
+	CMonster &monsterType = LevelMonsterTypes[typeIndex];
+	if (!HeadlessMode && monsterType.animData == nullptr) {
+		const auto loaded = InitMonsterGFX(monsterType);
+		if (!loaded) {
+			bot::TraceFmt("arena: monster type %d graphics failed: %s", static_cast<int>(type), loaded.error().c_str());
+			return std::nullopt;
+		}
+		bot::TraceFmt("arena: monster type %d graphics loaded on demand (slot %d)", static_cast<int>(type), static_cast<int>(typeIndex));
+	}
+	return typeIndex;
+}
 
 int ArenaSummonBoss()
 {
@@ -635,7 +665,8 @@ int ArenaSummonBoss()
 		// pack HP, the difficulty scaling and its talk goal (overridden below -- an arena
 		// boss fights, he does not chat). bosspacksize 0: the wave below is the pack.
 		const auto &uniqueData = UniqueMonstersData[static_cast<size_t>(step->leader)];
-		boss = AddMonster(ArenaSpawnSpot(ViewPosition), Direction::South, GetMonsterTypeIndex(uniqueData.mtype), true);
+		const std::optional<size_t> leaderType = ArenaEnsureMonsterType(uniqueData.mtype);
+		boss = leaderType ? AddMonster(ArenaSpawnSpot(ViewPosition), Direction::South, *leaderType, true) : nullptr;
 		if (boss != nullptr) {
 			if (PrepareUniqueMonst(*boss, step->leader, GetMonsterTypeIndex(step->pack), 0, uniqueData).has_value()) {
 				boss->flags |= MFLAG_ARENA_WAVE;
