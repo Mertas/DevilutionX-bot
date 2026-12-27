@@ -4485,9 +4485,18 @@ bool StartGame(bool bNewGame, bool bSinglePlayer)
 		}
 		giNumberOfLevels = gbIsHellfire ? 25 : 17;
 		interface_mode uMsg = WM_DIABNEWGAME;
-		if (gbValidSaveFile && gbLoadGame) {
+		// Arena is always a fresh run: the hero dialog's Continue only picks WHICH hero
+		// (InitSingle already read her from the save), it must not load her old world.
+		// LoadGame would overwrite the hall preset above with the save's currlevel -
+		// town for a campaign hero - and then turn gbArenaMode off because the save
+		// says "not arena", leaving the hero standing in Tristram at plrlevel 1.
+		if (gbValidSaveFile && gbLoadGame && !gbArenaMode) {
 			uMsg = WM_DIABLOADGAME;
 		}
+		bot::TraceFmt("arena: start uMsg=%d load=%d valid=%d arena=%d currlevel=%d plrlevel=%d",
+		    static_cast<int>(uMsg), gbLoadGame ? 1 : 0, gbValidSaveFile ? 1 : 0,
+		    gbArenaMode ? 1 : 0, static_cast<int>(currlevel),
+		    MyPlayer != nullptr ? static_cast<int>(MyPlayer->plrlevel) : -1);
 		TraceStage("start: entering RunGameLoop");
 		RunGameLoop(uMsg);
 		bot::TraceFmt("diablo: run loop returned (result=%d returnToMenu=%d autoNewGame=%d)", gbRunGameResult ? 1 : 0, ReturnToMainMenu ? 1 : 0,

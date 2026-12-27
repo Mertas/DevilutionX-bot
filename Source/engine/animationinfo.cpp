@@ -75,6 +75,13 @@ uint8_t AnimationInfo::getAnimationProgress() const
 		tickModifier = baseValueFraction / ticksPerFrame;
 	}
 
+	if (numberOfFrames <= 0) {
+		// No animation data yet (the hero between NetInit's town spawn and the first
+		// level load): there is no progress to report, and dividing by the frame
+		// count here is a hard divide-by-zero crash.
+		return 0;
+	}
+
 	int32_t totalTicksForCurrentAnimationSequence = getProgressToNextGameTick() + ticksSinceSequenceStarted;
 	int32_t progressInAnimationFrames = totalTicksForCurrentAnimationSequence * tickModifier;
 	int32_t animationFraction = progressInAnimationFrames / numberOfFrames / baseValueFraction;
