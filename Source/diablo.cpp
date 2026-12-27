@@ -4381,9 +4381,13 @@ bool StartGame(bool bNewGame, bool bSinglePlayer)
 		gApplyHeroConfig = (gEpisodeDungeonLevel >= 2);
 		// The panel's bot starts its runs at depth 1, where the gate above left the hero a
 		// plain Warrior with an empty mana pool: every spell branch in bot/combat.cpp is then
-		// unreachable and the "mage" run cast exactly zero times. Only the unattended bot
+		// unreachable and the "mage" run cast exactly zero times. Only the unattended demo
 		// forces the config on; a hand-started training run keeps the depth gate.
-		if (std::getenv("DEVX_BOT") != nullptr || std::getenv("DEVX_BOT_TRACE") != nullptr)
+		// DEVX_BOT=normal (play.cmd) is the real game with the player's own hero: her stats,
+		// skills and gear come from her save file, the config must not overwrite them.
+		const char *botEnv = std::getenv("DEVX_BOT");
+		const bool normalLaunch = botEnv != nullptr && std::strncmp(botEnv, "normal", 6) == 0;
+		if (!normalLaunch && (botEnv != nullptr || std::getenv("DEVX_BOT_TRACE") != nullptr))
 			gApplyHeroConfig = true;
 		if (gApplyHeroConfig)
 			GenerateEpisodeHeroConfig(gEpisodeDungeonLevel, gbSeed);
@@ -4457,9 +4461,9 @@ bool StartGame(bool bNewGame, bool bSinglePlayer)
 			// straight for the stairs - it read as the arena teleport leaking into a normal game.
 			bot::RequestStateReset();
 		}
-		// A loaded game's mode comes from the save itself (the stream tail in LoadGame):
-		// an arena hero saved in a hall comes back in the arena at her depth, a campaign
-		// hero in the campaign. The menu flag only seeds a brand-new game.
+		// A loaded game never becomes an arena because of what the save says: LoadGame keeps
+		// the arena flag only when this session already is an arena run (Arena menu,
+		// DEVX_ARENA). A hero saved during an arena run loads into the ordinary game.
 
 		if (bNewGame || !gbValidSaveFile) {
 			// The hero comes from the save and still carries the floor she died on; the world

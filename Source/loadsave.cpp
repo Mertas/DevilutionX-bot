@@ -1209,6 +1209,10 @@ void SavePlayer(SaveHelper &file, const Player &player)
 	file.WriteLE<int32_t>(player.AnimInfo.numberOfFrames);
 	file.WriteLE<int32_t>(player.AnimInfo.currentFrame + 1);
 	// write _pAnimWidth for vanilla compatibility
+	if (!player.AnimInfo.sprites.has_value())
+		bot::TraceFmt("save: hero animation sprites are not loaded (pmode=%d level=%d arena=%d class=%d) - using the stand width",
+		    static_cast<int>(player._pmode), static_cast<int>(currlevel), static_cast<int>(gbArenaMode),
+		    static_cast<int>(player._pClass));
 	const int animWidth = player.getSpriteWidth();
 	file.WriteLE<int32_t>(animWidth);
 	// write _pAnimWidth2 for vanilla compatibility
@@ -2596,27 +2600,37 @@ tl::expected<void, std::string> LoadGame(bool firstflag)
 		SaveGame();
 	}
 
-	// Arena: mode + depth from the stream tail, when the save carries them (an old save
-	// simply stops above). A hero restored this way comes back in the arena at her depth.
+	// Arena: depth from the stream tail, when the save carries it (an old save simply
+	// stops above). The saved flag never turns the arena on: a normal launch must not end
+	// up in the hall just because the last save was written during an arena run. Only a
+	// session that already is an arena run (Arena menu, DEVX_ARENA) stays in it.
+	const bool sessionArena = gbArenaMode;
 	if (file.IsValid(sizeof(uint8_t) + sizeof(int32_t))) {
-		gbArenaMode = file.NextBool8();
+		const bool savedArena = file.NextBool8();
+		gbArenaMode = sessionArena && savedArena;
 		ArenaLoadProgressFrom(file.NextBE<int32_t>());
+		bot::TraceFmt("arena: save flag=%d session=%d -> %d", savedArena ? 1 : 0, sessionArena ? 1 : 0, gbArenaMode ? 1 : 0);
+	} else {
+		bot::TraceFmt("arena: save has no tail, session=%d -> %d", sessionArena ? 1 : 0, gbArenaMode ? 1 : 0);
 	}
 	// Arena: the boons member, when the save carries one (a pre-boon save has none).
-	// Start from zero either way - never a previous hero's counts.
+	// Start from zero either way - never a previous hero's counts. A normal session ignores
+	// the member: in an ordinary game the hero has no arena passives.
 	ArenaResetBoosts();
-	if (auto archive = OpenSaveArchive(gSaveNumber)) {
-		size_t memberLen = 0;
-		if (auto member = ReadArchive(*archive, "arena", &memberLen)) {
-			if (memberLen >= 8 && LoadLE32(member.get()) == LoadLE32("AREB")) {
-				const int version = static_cast<int>(LoadLE32(member.get() + 4));
-				const int avail = static_cast<int>((memberLen - 8) / sizeof(int32_t));
-				int cheatUsed = 0;
-				if (version >= 2 && avail > ArenaBoostCount) {
-					const auto *p = reinterpret_cast<const unsigned char *>(member.get() + 8 + ArenaBoostCount * sizeof(int32_t));
-					cheatUsed = static_cast<int>((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]);
+	if (gbArenaMode) {
+		if (auto archive = OpenSaveArchive(gSaveNumber)) {
+			size_t memberLen = 0;
+			if (auto member = ReadArchive(*archive, "arena", &memberLen)) {
+				if (memberLen >= 8 && LoadLE32(member.get()) == LoadLE32("AREB")) {
+					const int version = static_cast<int>(LoadLE32(member.get() + 4));
+					const int avail = static_cast<int>((memberLen - 8) / sizeof(int32_t));
+					int cheatUsed = 0;
+					if (version >= 2 && avail > ArenaBoostCount) {
+						const auto *p = reinterpret_cast<const unsigned char *>(member.get() + 8 + ArenaBoostCount * sizeof(int32_t));
+						cheatUsed = static_cast<int>((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]);
+					}
+					ArenaLoadBoosts(member.get() + 8, avail, cheatUsed);
 				}
-				ArenaLoadBoosts(member.get() + 8, avail, cheatUsed);
 			}
 		}
 	}

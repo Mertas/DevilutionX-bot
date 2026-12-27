@@ -1877,6 +1877,15 @@ player_graphic Player::getGraphic() const
 
 uint16_t Player::getSpriteWidth() const
 {
+	if (!AnimInfo.sprites.has_value()) {
+		// No animation sprites loaded yet (a save taken before the first frame of a level, or
+		// right after InitPlayerGFX() cleared them): dereferencing the empty list crashed
+		// SavePlayer. The width only depends on class, pose and weapon, so take the stand
+		// pose straight from the tables.
+		const HeroClass cls = GetPlayerSpriteClass(_pClass);
+		const PlayerWeaponGraphic weaponGraphic = GetPlayerWeaponGraphic(player_graphic::Stand, static_cast<PlayerWeaponGraphic>(_pgfxnum & 0xF));
+		return GetPlayerSpriteWidth(cls, player_graphic::Stand, weaponGraphic);
+	}
 	if (!HeadlessMode)
 		return (*AnimInfo.sprites)[0].width();
 	const player_graphic graphic = getGraphic();

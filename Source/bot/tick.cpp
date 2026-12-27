@@ -1791,7 +1791,6 @@ void OnFirstTick(Player *player)
 			// Saving on the first tick of a freshly built new game crashes the engine (the
 			// first frame has not been drawn yet). The periodic checkpoint a minute later is
 			// enough.
-			Autosave(true);
 		}
 	}}
 
