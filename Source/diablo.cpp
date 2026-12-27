@@ -4365,11 +4365,6 @@ bool StartGame(bool bNewGame, bool bSinglePlayer)
 				gArenaReturnLevel = 0;
 				gArenaRunHall = 1;
 				gArenaDraftedDepth = 0;
-				// The first load (DoLoad) reads currlevel/leveltype, not plrlevel: preset
-				// them so the hall is the very first thing loaded and drawn - with the
-				// defaults the town would load, fade in, and only then give way to hall 1.
-				currlevel = 1;
-				leveltype = GetLevelType(1);
 				ArenaResetBoosts();
 				bot::StartRuntimeBot();
 			}
@@ -4475,6 +4470,14 @@ bool StartGame(bool bNewGame, bool bSinglePlayer)
 				// builds that hall around her.
 				MyPlayer->setLevel(gbArenaMode ? 1 : 0);
 			InitLevels();
+			// Arena: InitLevels just put the world in town (currlevel 0) while the hero
+			// stands at plrlevel 1. Point the world at hall 1 here as well - the first
+			// load reads currlevel/leveltype, and a town world under a plrlevel-1 hero
+			// leaves her stuck between levels (PM_NEWLVL forever, animation 0/0).
+			if (gbArenaMode) {
+				currlevel = 1;
+				leveltype = GetLevelType(1);
+			}
 			InitQuests();
 			InitPortals();
 			InitDungMsgs(*MyPlayer);
