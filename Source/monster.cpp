@@ -666,9 +666,10 @@ int ArenaSummonBoss()
 		// boss fights, he does not chat). bosspacksize 0: the wave below is the pack.
 		const auto &uniqueData = UniqueMonstersData[static_cast<size_t>(step->leader)];
 		const std::optional<size_t> leaderType = ArenaEnsureMonsterType(uniqueData.mtype);
-		boss = leaderType ? AddMonster(ArenaSpawnSpot(ViewPosition), Direction::South, *leaderType, true) : nullptr;
+		const std::optional<size_t> packType = ArenaEnsureMonsterType(step->pack);
+		boss = (leaderType && packType) ? AddMonster(ArenaSpawnSpot(ViewPosition), Direction::South, *leaderType, true) : nullptr;
 		if (boss != nullptr) {
-			if (PrepareUniqueMonst(*boss, step->leader, GetMonsterTypeIndex(step->pack), 0, uniqueData).has_value()) {
+			if (PrepareUniqueMonst(*boss, step->leader, *packType, 0, uniqueData).has_value()) {
 				boss->flags |= MFLAG_ARENA_WAVE;
 				bossType = static_cast<int>(step->leader);
 			} else {
@@ -5074,8 +5075,11 @@ bool ArenaSpawnGolemCompanion()
 	}
 	if (ActiveMonsterCount >= MaxMonsters)
 		return false;
-	const auto typeIndex = AddMonsterType(MT_GOLEM, PLACE_SPECIAL);
-	if (!typeIndex.has_value())
+	// ArenaEnsureMonsterType, not a bare AddMonsterType: InitGolems() is skipped in
+	// the arena, so the golem type has neither a slot nor graphics until loaded here -
+	// a companion drawn without sprites crashes the renderer.
+	const std::optional<size_t> typeIndex = ArenaEnsureMonsterType(MT_GOLEM);
+	if (!typeIndex)
 		return false;
 	Point spot = player.position.tile + Displacement { 1, 0 };
 	for (int radius = 1; radius <= 3 && !CanPlaceMonster(spot); radius++) {

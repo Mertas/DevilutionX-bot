@@ -972,7 +972,10 @@ void ArenaTick()
 		return;
 	// Arena: entering a hall whose depth has not drafted yet (a fresh run, or the step
 	// through the red portal) - the world freezes on the three cards until one is taken.
-	if (gArenaRunHall >= 1 && gArenaRunHall != gArenaDraftedDepth && MyPlayer->_pmode == PM_STAND) {
+	// Deliberately not gated on standing still: at the centre spawn the bot is already
+	// fighting by the time this tick runs (ProcessPlayers goes first), so the run's
+	// first draft never opened.
+	if (gArenaRunHall >= 1 && gArenaRunHall != gArenaDraftedDepth && MyPlayer->_pmode != PM_DEATH) {
 		gArenaDraftedDepth = gArenaRunHall;
 		ArenaOpenDraft();
 	}
@@ -2482,7 +2485,9 @@ void RunGameLoop(interface_mode uMsg)
 #endif
 
 	/* Start at the resolved dungeon level (set in StartGame before RunGameLoop). */
-	if (uMsg == WM_DIABNEWGAME && gEpisodeDungeonLevel > 0)
+	// Arena: the first load already IS the hall (currlevel/leveltype preset for the new
+	// game), so there is no town frame to skip past with a second load.
+	if (uMsg == WM_DIABNEWGAME && gEpisodeDungeonLevel > 0 && !gbArenaMode)
 		StartNewLvl(*MyPlayer, interface_mode::WM_DIABNEXTLVL, static_cast<int>(gEpisodeDungeonLevel));
 	TraceStage("loop: StartNewLvl done, entering main loop");
 
@@ -4360,6 +4365,11 @@ bool StartGame(bool bNewGame, bool bSinglePlayer)
 				gArenaReturnLevel = 0;
 				gArenaRunHall = 1;
 				gArenaDraftedDepth = 0;
+				// The first load (DoLoad) reads currlevel/leveltype, not plrlevel: preset
+				// them so the hall is the very first thing loaded and drawn - with the
+				// defaults the town would load, fade in, and only then give way to hall 1.
+				currlevel = 1;
+				leveltype = GetLevelType(1);
 				ArenaResetBoosts();
 				bot::StartRuntimeBot();
 			}
